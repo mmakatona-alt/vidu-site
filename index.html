@@ -1,0 +1,674 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>مولّد فيديو Vidu — عبر Puter</title>
+<!-- سكريبت Puter.js الرسمي من التوثيق: https://developer.puter.com/tutorials/free-unlimited-vidu-api/ -->
+<script src="https://js.puter.com/v2/"></script>
+<style>
+  :root {
+    --bg: #0f1226;
+    --card: #1a1f3d;
+    --card2: #232955;
+    --accent: #7c6cff;
+    --accent2: #4cc9f0;
+    --text: #eef0ff;
+    --muted: #9aa0c3;
+    --ok: #2ecc71;
+    --err: #ff6b6b;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+  body {
+    font-family: "Segoe UI", Tahoma, Arial, sans-serif;
+    background: linear-gradient(135deg, #0f1226 0%, #1a1f3d 60%, #2a1f4d 100%);
+    color: var(--text);
+    min-height: 100vh;
+    padding: 24px 16px;
+  }
+  .container { max-width: 860px; margin: 0 auto; }
+  header { text-align: center; margin-bottom: 28px; }
+  header h1 {
+    font-size: 1.9rem;
+    background: linear-gradient(90deg, var(--accent2), var(--accent));
+    -webkit-background-clip: text;
+    background-clip: text;
+    -webkit-text-fill-color: transparent;
+    margin-bottom: 8px;
+  }
+  header p { color: var(--muted); font-size: 0.95rem; }
+  .card {
+    background: var(--card);
+    border: 1px solid rgba(255,255,255,0.08);
+    border-radius: 16px;
+    padding: 24px;
+    box-shadow: 0 8px 30px rgba(0,0,0,0.35);
+    margin-bottom: 20px;
+  }
+  label { display: block; font-weight: 600; margin-bottom: 8px; font-size: 0.95rem; }
+  textarea, select {
+    width: 100%;
+    background: var(--card2);
+    color: var(--text);
+    border: 1px solid rgba(255,255,255,0.12);
+    border-radius: 10px;
+    padding: 12px 14px;
+    font-size: 1rem;
+    font-family: inherit;
+    outline: none;
+    transition: border 0.2s;
+  }
+  textarea { min-height: 110px; resize: vertical; }
+  textarea:focus, select:focus { border-color: var(--accent); }
+  .row { display: flex; gap: 14px; flex-wrap: wrap; margin-top: 16px; }
+  .row > div { flex: 1; min-width: 180px; }
+  .hint { color: var(--muted); font-size: 0.8rem; margin-top: 6px; }
+  .checkline {
+    display: flex; align-items: center; gap: 8px;
+    margin-top: 16px; color: var(--muted); font-size: 0.9rem;
+  }
+  .checkline input { width: 18px; height: 18px; accent-color: var(--accent); }
+  .modeToggle { display: flex; gap: 10px; margin-top: 18px; }
+  .modeToggle button {
+    flex: 1; padding: 12px; border-radius: 10px;
+    border: 1px solid rgba(255,255,255,0.12);
+    background: var(--card2); color: var(--muted);
+    font-weight: 700; font-size: 0.95rem; cursor: pointer;
+    transition: all 0.2s; font-family: inherit;
+  }
+  .modeToggle button.active {
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; border-color: transparent;
+  }
+  #imageSection {
+    display: none; margin-top: 16px; padding: 16px;
+    border: 1px dashed rgba(255,255,255,0.2); border-radius: 12px;
+  }
+  #imageSection.visible { display: block; }
+  #imageSection input[type="file"] { width: 100%; color: var(--muted); margin-bottom: 4px; }
+  #imageUrl { margin-top: 10px; }
+  #imagePreviewWrap { display: none; margin-top: 12px; text-align: center; }
+  #imagePreview { max-width: 100%; max-height: 220px; border-radius: 10px; }
+  #imageWarning { display: none; margin-top: 10px; color: #ffd166; font-size: 0.85rem; }
+  #imageWarning.visible { display: block; }
+  #generateBtn {
+    width: 100%;
+    margin-top: 20px;
+    padding: 15px;
+    font-size: 1.1rem;
+    font-weight: 700;
+    color: #fff;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    border: none;
+    border-radius: 12px;
+    cursor: pointer;
+    transition: transform 0.15s, opacity 0.2s;
+  }
+  #generateBtn:hover { transform: translateY(-2px); }
+  #generateBtn:disabled { opacity: 0.55; cursor: not-allowed; transform: none; }
+  #status {
+    margin-top: 16px;
+    padding: 12px 16px;
+    border-radius: 10px;
+    background: var(--card2);
+    color: var(--muted);
+    font-size: 0.95rem;
+    display: none;
+    text-align: center;
+  }
+  #status.loading { display: block; color: var(--accent2); }
+  #status.error { display: block; color: var(--err); }
+  #status.success { display: block; color: var(--ok); }
+  .spinner {
+    display: inline-block;
+    width: 16px; height: 16px;
+    border: 3px solid rgba(255,255,255,0.2);
+    border-top-color: var(--accent2);
+    border-radius: 50%;
+    animation: spin 0.8s linear infinite;
+    vertical-align: middle;
+    margin-left: 8px;
+  }
+  @keyframes spin { to { transform: rotate(360deg); } }
+  #resultWrap { display: none; }
+  #videoPlayer {
+    width: 100%;
+    border-radius: 12px;
+    background: #000;
+    margin-bottom: 14px;
+  }
+  #downloadLink {
+    display: inline-block;
+    padding: 12px 26px;
+    background: var(--accent);
+    color: #fff;
+    text-decoration: none;
+    border-radius: 10px;
+    font-weight: 700;
+  }
+  #downloadLink:hover { opacity: 0.9; }
+  .galleryGrid { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 14px; }
+  .galleryItem { background: var(--card2); border: 1px solid rgba(255,255,255,0.08); border-radius: 12px; padding: 10px; }
+  .galleryItem video { width: 100%; border-radius: 8px; background: #000; }
+  .gInfo { margin: 8px 0; font-size: 0.8rem; color: var(--muted); }
+  .gPrompt { color: var(--text); font-weight: 600; margin-bottom: 4px; }
+  .gMeta { font-size: 0.72rem; margin-top: 2px; }
+  .gActions { display: flex; gap: 6px; flex-wrap: wrap; }
+  .gActions button, .gActions a {
+    flex: 1; padding: 7px 10px; border: none; border-radius: 8px; cursor: pointer;
+    background: var(--accent); color: #fff; font-weight: 700; font-size: 0.8rem;
+    text-align: center; text-decoration: none; font-family: inherit;
+  }
+  .gActions .danger { background: #b3423f; }
+  #galleryEmpty { color: var(--muted); text-align: center; padding: 20px 0; }
+  .authBtn {
+    padding: 10px 18px; border: none; border-radius: 10px; cursor: pointer;
+    background: linear-gradient(90deg, var(--accent), var(--accent2));
+    color: #fff; font-weight: 700; font-size: 0.9rem; font-family: inherit;
+  }
+  .authBtn:hover { opacity: 0.9; }
+  .authBtn.danger2 { background: #b3423f; }
+  #authHint { color: var(--muted); font-size: 0.9rem; flex: 1; min-width: 220px; }
+  #originWarning {
+    display: none; margin-bottom: 20px; padding: 14px 18px;
+    background: #4a3210; border: 1px solid #ffd166; border-radius: 12px;
+    color: #ffd166; font-size: 0.9rem; line-height: 1.7;
+  }
+  #originWarning.visible { display: block; }
+  #originWarning b { color: #fff; }
+  footer {
+    text-align: center;
+    color: var(--muted);
+    font-size: 0.8rem;
+    margin-top: 26px;
+    line-height: 1.8;
+  }
+  footer a { color: var(--accent2); }
+</style>
+</head>
+<body>
+<div class="container">
+  <header>
+    <h1>🎬 مولّد فيديو Vidu</h1>
+    <p>بدون مفتاح API وبدون سيرفر — عبر Puter.js (نموذج: المستخدم يدفع استهلاكه بنفسه)</p>
+  </header>
+
+  <div id="originWarning" class="container"></div>
+
+  <div class="card" id="authCard" style="padding: 14px 24px; display: flex; align-items: center; gap: 12px; flex-wrap: wrap;">
+    <div id="authHint">🔑 سجّل دخول بحساب Puter (مجاني) لتفعيل الحفظ السحابي للفيديوهات — من غيره التوليد شغال لكن الحفظ بيبقى محلي في المتصفح بس</div>
+    <div style="display: flex; align-items: center; gap: 8px;">
+      <span id="userInfo" style="display: none; font-size: 0.9rem;"></span>
+      <button id="signInBtn" class="authBtn" type="button">🔑 تسجيل الدخول بحساب Puter</button>
+      <button id="signOutBtn" class="authBtn danger2" type="button" style="display: none;">خروج</button>
+    </div>
+  </div>
+
+  <div class="card">
+    <label for="prompt">وصف الفيديو (بالإنجليزية يعطي نتائج أفضل)</label>
+    <textarea id="prompt" placeholder="مثال: A majestic dragon flying through clouds at sunset, cinematic lighting, 4k quality"></textarea>
+
+    <div class="modeToggle">
+      <button id="modeText" class="active" type="button">📝 نص إلى فيديو</button>
+      <button id="modeImage" type="button">🖼️ صورة إلى فيديو</button>
+    </div>
+
+    <div id="imageSection">
+      <label for="imageFile">ارفع صورة (PNG / JPEG / WebP / GIF) — بتتستخدم كإطار أول للفيديو</label>
+      <input type="file" id="imageFile" accept="image/png,image/jpeg,image/webp,image/gif">
+      <input type="url" id="imageUrl" class="styled-url" placeholder="أو الصق رابط صورة عام (اختياري — يُستخدم لو مفيش ملف مرفوع)">
+      <div id="imagePreviewWrap"><img id="imagePreview" alt="معاينة الصورة"></div>
+      <div class="hint">الصورة تُرسل بصيغة Blob (الملف) أو رابط مباشر — بالظبط زي التوثيق الرسمي. حد أقصى صور Puter: 32 ميجابايت معًا.</div>
+      <div id="imageWarning">⚠️ دعم الإطار الأول (صورة إلى فيديو) موثّق رسميًا لنموذج <b>Vidu Q1</b> فقط — النماذج Q3 و Q3 Turbo مش مذكور دعمهم للصور في التوثيق، فلو فشل التوليد جرّب Vidu Q1.</div>
+    </div>
+
+    <div class="row">
+      <div>
+        <label for="model">النموذج</label>
+        <select id="model">
+          <option value="vidu/vidu-q3">Vidu Q3 — أعلى جودة (حتى 16 ثانية / 1080p)</option>
+          <option value="vidu/vidu-q3-turbo">Vidu Q3 Turbo — أسرع (حتى 16 ثانية / 1080p)</option>
+          <option value="vidu/vidu-q1">Vidu Q1 — النموذج الأقدم</option>
+        </select>
+      </div>
+      <div>
+        <label for="seconds">مدة الفيديو</label>
+        <select id="seconds">
+          <option value="4">4 ثوانٍ</option>
+          <option value="8" selected>8 ثوانٍ</option>
+          <option value="12">12 ثانية</option>
+          <option value="16">16 ثانية</option>
+        </select>
+        <div class="hint">لو المدة غير مدعومة للنموذج، هيرجع تلقائيًا لمدته الافتراضية (سلوك موثّق رسميًا)</div>
+      </div>
+      <div>
+        <label for="size">الدقة</label>
+        <select id="size">
+          <option value="1280x720" selected>720p — 1280×720</option>
+          <option value="1920x1080">1080p — 1920×1080</option>
+          <option value="1080x1080">مربع — 1080×1080</option>
+          <option value="1080x1920">طولي — 1080×1920</option>
+        </select>
+        <div class="hint">الأبعاد المربعة والطولية موثّقة لنموذج Q1 — لو الدقة غير مدعومة هيرجع للافتراضي</div>
+      </div>
+    </div>
+
+      <div class="hint">في وضع صورة-إلى-فيديو الوصف بيحدد حركة المشهد — مثال: Slow push-in on the scene as a gentle wind moves through it</div>
+    </div>
+
+    <div class="checkline">
+      <input type="checkbox" id="testMode">
+      <span>وضع التجربة (testMode) — يرجّع فيديو تجريبي بدون خصم أي رصيد</span>
+    </div>
+
+    <button id="generateBtn">✨ توليد الفيديو</button>
+    <div id="status"></div>
+  </div>
+
+  <div class="card" id="resultWrap">
+    <video id="videoPlayer" controls preload="metadata"></video>
+    <a id="downloadLink" href="#" download="vidu-video.mp4">⬇️ تحميل الفيديو</a>
+  </div>
+
+  <div class="card" id="galleryCard">
+    <h2 style="font-size: 1.2rem; margin-bottom: 6px;">📁 فيديوهاتي المحفوظة</h2>
+    <p class="hint" style="margin-bottom: 14px;">كل فيديو بيتحفظ تلقائيًا بعد التوليد — بنزّل بايتات الفيديو نفسها (مش الرابط المؤقت) ونحفظها في ملفات Puter السحابية بتاعتك، فبتلاقيها مستنية لما تفتح الصفحة تاني من أي جهاز. لو الحفظ السحابي مش متاح، بتتحفظ محليًا في المتصفح.</p>
+    <div id="galleryGrid" class="galleryGrid"></div>
+    <div id="galleryEmpty">مفيش فيديوهات محفوظة لسه — ولّد أول فيديو وهيتحفظ هنا تلقائيًا ✨</div>
+  </div>
+
+  <footer>
+    مبني على Puter.js — أول مرة هيطلب منك تسجيل دخول بحساب Puter مجاني.<br>
+    الاستهلاك يُخصم من رصيدك المجاني الشهري في Puter، مش من صاحب الموقع.<br>
+    <a href="https://developer.puter.com/tutorials/free-unlimited-vidu-api/" target="_blank">التوثيق الرسمي</a>
+  </footer>
+</div>
+
+<script>
+  const statusEl = document.getElementById('status');
+  const btn = document.getElementById('generateBtn');
+  const resultWrap = document.getElementById('resultWrap');
+  const videoPlayer = document.getElementById('videoPlayer');
+  const downloadLink = document.getElementById('downloadLink');
+  const modeTextBtn = document.getElementById('modeText');
+  const modeImageBtn = document.getElementById('modeImage');
+  const imageSection = document.getElementById('imageSection');
+  const imageFile = document.getElementById('imageFile');
+  const imageUrl = document.getElementById('imageUrl');
+  const imagePreviewWrap = document.getElementById('imagePreviewWrap');
+  const imagePreview = document.getElementById('imagePreview');
+  const imageWarning = document.getElementById('imageWarning');
+  const modelSelect = document.getElementById('model');
+  let isImageMode = false;
+
+  // ===== تسجيل الدخول بحساب Puter =====
+  // وفق التوثيق الرسمي: https://docs.puter.com/Auth/signIn/
+  // puter.auth.signIn() لازم يتندى من نقرة مستخدم لأنه بيفتح popup
+  const authHint = document.getElementById('authHint');
+  const signInBtn = document.getElementById('signInBtn');
+  const signOutBtn = document.getElementById('signOutBtn');
+  const userInfo = document.getElementById('userInfo');
+
+  async function refreshAuthUI() {
+    try {
+      if (puter.auth.isSignedIn()) {
+        const user = await puter.auth.getUser();
+        userInfo.innerHTML = `👤 <b>${escapeHtml(user.username || 'مستخدم Puter')}</b>`;
+        userInfo.style.display = 'inline-block';
+        signInBtn.style.display = 'none';
+        signOutBtn.style.display = 'inline-block';
+        authHint.textContent = '✅ متصل بحساب Puter — الحفظ السحابي للفيديوهات شغال';
+      } else {
+        userInfo.style.display = 'none';
+        signInBtn.style.display = 'inline-block';
+        signOutBtn.style.display = 'none';
+        authHint.textContent = '🔑 سجّل دخول بحساب Puter (مجاني) لتفعيل الحفظ السحابي للفيديوهات — من غيره التوليد شغال لكن الحفظ بيبقى محلي في المتصفح بس';
+      }
+    } catch (e) { console.warn('auth ui', e); }
+  }
+
+  // ===== تشخيص بيئة التشغيل — سبب فشل تسجيل الدخول الشائع =====
+  // وفق التوثيق الرسمي: signIn يفشل بـ unsupported_origin لو الصفحة file:// أو iframe مقيد
+  const originWarning = document.getElementById('originWarning');
+  (function diagnoseOrigin() {
+    const proto = window.location.protocol;
+    const inIframe = (window.self !== window.top);
+    if (proto === 'file:') {
+      originWarning.innerHTML = '<b>⚠️ سبب المشكلة اتحدد: الملف مفتوح من الجهاز مباشرة (file://)</b><br>' +
+        'المتصفح مبيسمحش باتصال تسجيل الدخول الآمن من ملف محلي — دي حماية رسمية في Puter مش عيب في الزرار.<br>' +
+        '<b>الحل:</b> ارفع الملف مجانًا على <b>Netlify Drop</b> (app.netlify.com/drop — اسحب الملف وخلاص) أو <b>GitHub Pages</b>، وافتحه من الرابط — وساعتها الزرار هيشتغل.';
+      originWarning.classList.add('visible');
+    } else if (inIframe) {
+      originWarning.innerHTML = '<b>⚠️ سبب المشكلة اتحدد: الصفحة مفتوحة جوه إطار معاينة (iframe)</b><br>' +
+        'معاينة الملف جوه المنصة بتمنع تسجيل الدخول لأسباب أمنية.<br>' +
+        '<b>الحل:</b> افتح الصفحة في تاب مستقل في المتصفح (زر فتح في نافذة جديدة) أو ارفعها على Netlify/GitHub Pages وافتح الرابط مباشرة.';
+      originWarning.classList.add('visible');
+    }
+  })();
+
+  signInBtn.addEventListener('click', async () => {
+    if (typeof puter === 'undefined') {
+      setStatus('❌ سكريبت Puter نفسه متحمّلش — غالبًا مشكلة إنترنت أو الصفحة مفتوحة من file://. ارفعها على Netlify/GitHub Pages وافتحها من رابط حقيقي.', 'error', false);
+      return;
+    }
+    try {
+      await puter.auth.signIn();
+      await refreshAuthUI();
+      setStatus('✅ تم تسجيل الدخول — الحفظ السحابي اتشغل', 'success', false);
+    } catch (err) {
+      console.error(err);
+      const code = err && err.error ? (err.error.code || err.error.error?.code) : null;
+      let m = '❌ فشل تسجيل الدخول';
+      if (code === 'popup_blocked') m = '⚠️ المتصفح منع نافذة تسجيل الدخول — اسمح بالنوافذ المنبثقة للموقع ده وحاول تاني';
+      else if (code === 'auth_window_closed') m = '⚠️ اتقفلت نافذة تسجيل الدخول قبل اكتمالها — حاول تاني';
+      else if (code === 'unsupported_origin') m = '⚠️ الصفحة مفتوحة من الملف مباشرة (file://) — المتصفح مبيسمحش بالتوثيق كده. ارفعها على إنترنت (GitHub Pages أو Netlify) أو شغّلها عبر localhost';
+      else m += ': ' + JSON.stringify(err && err.error ? err.error : err);
+      setStatus(m, 'error', false);
+      // نسخة احتياطية ظاهرة دايمًا حتى لو عنصر الحالة مخفي بخطأ سابق
+      alert(m + '\n\nتفاصيل تقنية: ' + JSON.stringify(err && err.error ? err.error : err));
+    }
+  });
+
+  signOutBtn.addEventListener('click', async () => {
+    try { await puter.auth.signOut(); } catch (e) { console.warn(e); }
+    await refreshAuthUI();
+    setStatus('تم تسجيل الخروج', 'success', false);
+  });
+
+  refreshAuthUI();
+
+  // إظهار/إخفاء تحذير دعم الصور: موثّق رسميًا لنموذج vidu-q1 فقط
+  function refreshImageWarning() {
+    imageWarning.classList.toggle('visible', isImageMode && modelSelect.value !== 'vidu/vidu-q1');
+  }
+
+  function setMode(imageMode) {
+    isImageMode = imageMode;
+    modeTextBtn.classList.toggle('active', !imageMode);
+    modeImageBtn.classList.toggle('active', imageMode);
+    imageSection.classList.toggle('visible', imageMode);
+    refreshImageWarning();
+  }
+
+  modeTextBtn.addEventListener('click', () => setMode(false));
+  modeImageBtn.addEventListener('click', () => setMode(true));
+  modelSelect.addEventListener('change', refreshImageWarning);
+
+  // معاينة الصورة المرفوعة
+  imageFile.addEventListener('change', () => {
+    const file = imageFile.files[0];
+    if (file) {
+      const reader = new FileReader();
+      reader.onload = () => {
+        imagePreview.src = reader.result;
+        imagePreviewWrap.style.display = 'block';
+      };
+      reader.readAsDataURL(file);
+    } else {
+      imagePreviewWrap.style.display = 'none';
+    }
+  });
+
+  function setStatus(msg, type, withSpinner) {
+    statusEl.textContent = msg;
+    statusEl.className = type;
+    if (!withSpinner) return;
+    const sp = document.createElement('span');
+    sp.className = 'spinner';
+    statusEl.appendChild(sp);
+  }
+
+  btn.addEventListener('click', async () => {
+    const prompt = document.getElementById('prompt').value.trim();
+    if (!prompt) {
+      setStatus('⚠️ اكتب وصف الفيديو الأول', 'error', false);
+      return;
+    }
+
+    const model = document.getElementById('model').value;
+    const seconds = Number(document.getElementById('seconds').value);
+    const size = document.getElementById('size').value;
+    const testMode = document.getElementById('testMode').checked;
+
+    // تجهيز صورة الإطار الأول في وضع صورة-إلى-فيديو
+    // حسب التوثيق: input_reference يقبل Blob/File أو رابط صورة عام
+    let inputRef;
+    if (isImageMode) {
+      const file = imageFile.files[0];
+      const url = imageUrl.value.trim();
+      if (file) {
+        inputRef = file; // Blob/File — صيغة موثقة رسميًا
+      } else if (url) {
+        inputRef = url;  // رابط صورة عام — صيغة موثقة رسميًا
+      } else {
+        setStatus('⚠️ في وضع صورة-إلى-فيديو لازم ترفع صورة أو تلصق رابط صورة', 'error', false);
+        return;
+      }
+    }
+
+    btn.disabled = true;
+    resultWrap.style.display = 'none';
+    const startTime = Date.now();
+    setStatus('جاري توليد الفيديو... (ممكن ياخد من دقيقة لـ 3 دقائق) ', 'loading', true);
+
+    // مؤقت عرض المدة المنقضية
+    const timerInterval = setInterval(() => {
+      const elapsed = ((Date.now() - startTime) / 1000).toFixed(0);
+      setStatus(`جاري توليد الفيديو... (${elapsed} ثانية) `, 'loading', true);
+    }, 1000);
+
+    try {
+      // استدعاء Vidu عبر Puter.js — كما في التوثيق الرسمي:
+      // puter.ai.txt2vid(prompt, options) — options: model, seconds, size, test_mode, input_reference
+      const options = { model, seconds, size };
+      if (testMode) options.test_mode = true;
+      if (inputRef) options.input_reference = inputRef;
+
+      const videoElement = await puter.ai.txt2vid(prompt, options);
+
+      clearInterval(timerInterval);
+
+      // النتيجة HTMLVideoElement — الـ src فيه رابط الفيديو
+      const videoUrl = videoElement.src || String(videoElement);
+
+      videoPlayer.src = videoUrl;
+      downloadLink.href = videoUrl;
+      resultWrap.style.display = 'block';
+      videoPlayer.addEventListener('loadeddata', () => videoPlayer.play().catch(() => {}));
+
+      const totalTime = ((Date.now() - startTime) / 1000).toFixed(1);
+      const successMsg = `✅ خلص التوليد في ${totalTime} ثانية — الفيديو جاهز تحت`;
+
+      // حفظ الفيديو في المعرض — بننزّل البايتات الفعلية (مش الرابط المؤقت)
+      // ونتحفظ في ملفات Puter السحابية، أو IndexedDB محليًا كاحتياط
+      if (!testMode && videoUrl) {
+        saveVideoBytes(videoUrl, {
+          prompt,
+          model,
+          seconds,
+          size,
+          mode: inputRef ? '🖼️ صورة-إلى-فيديو' : '📝 نص-إلى-فيديو',
+          date: Date.now(),
+          srcImage: inputRef ? (typeof inputRef === 'string' ? inputRef : inputRef.name) : null
+        }).then(() => {
+          setStatus(successMsg + ' — واتحفظ في المعرض ✅', 'success', false);
+        }).catch(err => {
+          console.warn('gallery save failed', err);
+          setStatus(successMsg + ' (تعذّر الحفظ في المعرض — الفيديو شغال عادي تحت)', 'success', false);
+        });
+      } else {
+        setStatus(successMsg + ' (وضع التجربة — مش بيتحفظ في المعرض)', 'success', false);
+      }
+    } catch (error) {
+      clearInterval(timerInterval);
+      console.error(error);
+      let msg = 'حدث خطأ: ';
+      try {
+        msg += (error && (error.error?.message || error.message)) ? JSON.stringify(error.error?.message || error.message) : JSON.stringify(error);
+      } catch (e) { msg += String(error); }
+      msg += ' — ملحوظة: لو ظهرلك popup تسجيل دخول Puter، سجّل الأول وبعدها جرّب تاني.';
+      setStatus(msg, 'error', false);
+    } finally {
+      btn.disabled = false;
+    }
+  });
+
+  // ===== معرض الفيديوهات المحفوظة =====
+  const GALLERY_KV_KEY = 'vidu_gallery_meta';
+  const IDB_NAME = 'viduGalleryDB';
+  const IDB_STORE = 'videos';
+  const galleryGrid = document.getElementById('galleryGrid');
+  const galleryEmpty = document.getElementById('galleryEmpty');
+  let galleryMeta = [];
+
+  function idbOpen() {
+    return new Promise((resolve, reject) => {
+      const req = indexedDB.open(IDB_NAME, 1);
+      req.onupgradeneeded = () => req.result.createObjectStore(IDB_STORE, { keyPath: 'id' });
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error);
+    });
+  }
+  async function idbPut(rec) {
+    const db = await idbOpen();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).put(rec);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+  async function idbGet(id) {
+    const db = await idbOpen();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readonly');
+      const rq = tx.objectStore(IDB_STORE).get(id);
+      rq.onsuccess = () => res(rq.result); rq.onerror = () => rej(rq.error);
+    });
+  }
+  async function idbDel(id) {
+    const db = await idbOpen();
+    return new Promise((res, rej) => {
+      const tx = db.transaction(IDB_STORE, 'readwrite');
+      tx.objectStore(IDB_STORE).delete(id);
+      tx.oncomplete = res; tx.onerror = () => rej(tx.error);
+    });
+  }
+
+  async function saveVideoBytes(videoUrl, meta) {
+    // ننزّل البايتات الفعلية للفيديو — الرابط الأصلي ممكن يكون مؤقت
+    const resp = await fetch(videoUrl);
+    const blob = await resp.blob();
+    meta.id = 'vidu-' + Date.now();
+    try {
+      // المحاولة الأولى: حفظ دائم في ملفات Puter السحابية (حساب المستخدم)
+      const path = `~/vidu-videos/${meta.id}.mp4`;
+      await puter.fs.write(path, blob, { createMissingParents: true });
+      meta.storage = 'puter';
+      meta.path = path;
+    } catch (e) {
+      console.warn('Puter fs save failed — fallback to IndexedDB', e);
+      // المحاولة الثانية: حفظ محلي في المتصفح (IndexedDB)
+      await idbPut({ id: meta.id, blob });
+      meta.storage = 'idb';
+    }
+    galleryMeta.unshift(meta);
+    await persistMeta();
+    renderGallery();
+  }
+
+  async function persistMeta() {
+    try {
+      await puter.kv.set(GALLERY_KV_KEY, JSON.stringify(galleryMeta));
+    } catch (e) {
+      console.warn('kv persist failed — localStorage fallback', e);
+      try { localStorage.setItem(GALLERY_KV_KEY, JSON.stringify(galleryMeta)); } catch (e2) {}
+    }
+  }
+
+  async function loadGallery() {
+    let raw = null;
+    try { raw = await puter.kv.get(GALLERY_KV_KEY); } catch (e) { console.warn('kv get failed', e); }
+    if (!raw) { try { raw = localStorage.getItem(GALLERY_KV_KEY); } catch (e) {} }
+    try { galleryMeta = raw ? JSON.parse(raw) : []; } catch (e) { galleryMeta = []; }
+    renderGallery();
+  }
+
+  async function getVideoObjectURL(item) {
+    if (item.storage === 'puter') {
+      const blob = await puter.fs.read(item.path); // بيرجع Blob بالبايتات
+      return URL.createObjectURL(blob);
+    }
+    const rec = await idbGet(item.id);
+    return rec ? URL.createObjectURL(rec.blob) : null;
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+  }
+
+  async function renderGallery() {
+    galleryGrid.innerHTML = '';
+    if (!galleryMeta.length) { galleryEmpty.style.display = 'block'; return; }
+    galleryEmpty.style.display = 'none';
+    for (const item of galleryMeta) {
+      const card = document.createElement('div');
+      card.className = 'galleryItem';
+
+      const vid = document.createElement('video');
+      vid.controls = true; vid.preload = 'metadata';
+      card.appendChild(vid);
+
+      const info = document.createElement('div');
+      info.className = 'gInfo';
+      const shortPrompt = (item.prompt || '').length > 70 ? item.prompt.slice(0, 70) + '…' : (item.prompt || '');
+      info.innerHTML =
+        `<div class="gPrompt">${escapeHtml(shortPrompt)}</div>` +
+        `<div class="gMeta">${escapeHtml(item.model || '')} • ${item.seconds || ''}ث • ${escapeHtml(item.mode || '')}</div>` +
+        `<div class="gMeta">${new Date(item.date).toLocaleString('ar-EG')}</div>` +
+        `<div class="gMeta">${item.storage === 'puter' ? '☁️ محفوظ في سحابة Puter' : '💾 محفوظ محليًا في المتصفح'}</div>`;
+      card.appendChild(info);
+
+      const actions = document.createElement('div');
+      actions.className = 'gActions';
+
+      const playBtn = document.createElement('button');
+      playBtn.textContent = '▶️ تشغيل';
+      playBtn.onclick = async () => {
+        const url = await getVideoObjectURL(item);
+        if (url) { vid.src = url; vid.play().catch(() => {}); }
+      };
+
+      const dlBtn = document.createElement('a');
+      dlBtn.textContent = '⬇️ تحميل';
+      dlBtn.onclick = async (ev) => {
+        ev.preventDefault();
+        const url = await getVideoObjectURL(item);
+        if (url) { dlBtn.href = url; dlBtn.download = (item.id || 'video') + '.mp4'; dlBtn.click(); }
+      };
+
+      const delBtn = document.createElement('button');
+      delBtn.textContent = '🗑️ حذف';
+      delBtn.className = 'danger';
+      delBtn.onclick = async () => {
+        if (!confirm('متأكد من حذف الفيديو ده نهائيًا؟')) return;
+        try {
+          if (item.storage === 'puter') await puter.fs.delete(item.path);
+          else await idbDel(item.id);
+        } catch (e) { console.warn('delete failed', e); }
+        galleryMeta = galleryMeta.filter(x => x.id !== item.id);
+        await persistMeta();
+        renderGallery();
+      };
+
+      actions.append(playBtn, dlBtn, delBtn);
+      card.appendChild(actions);
+      galleryGrid.appendChild(card);
+    }
+  }
+
+  // تحميل المعرض عند فتح الصفحة — الفيديوهات المحفوظة بترجع تاني
+  loadGallery();
+</script>
+<script type="module" src="https://static.cloudflareinsights.com/beacon.min.js/vce701823e78c4301a35b7e07294d87301792088814092" integrity="sha512-UKNk8GbxkABxKcXYuLkO16EleLGUkcvJWtpSNmExE0Too3ZaFAxTscNWEc1OdAv5/BikHawapSCaiD2XCmp+Bw==" data-cf-beacon='{"version":"2024.11.0","token":"4edd5f8ec12a48cfa682ab8261b80a79","spa":2}' crossorigin="anonymous"></script>
+</body>
+</html>
